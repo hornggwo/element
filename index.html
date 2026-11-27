@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>元素週期表【國中必會】語音聽寫播放器</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-6 px-4 sm:px-6">
+  <div class="max-w-3xl mx-auto space-y-5">
+    <!-- Header -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <span class="inline-block text-xs font-semibold tracking-wide uppercase px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 mb-2">國中必會 44 元素</span>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900">元素週期表語音聽寫播放器</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-toggle-answer" type="button" class="px-3.5 py-2 rounded-xl text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+            顯示題目與解答
+          </button>
+          <button id="btn-mute" type="button" class="px-3.5 py-2 rounded-xl text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+            提示音：開
+          </button>
+        </div>
+      </div>
+
+      <!-- Round Selector -->
+      <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+        <span class="text-sm font-medium text-slate-600 mr-1">選擇考卷：</span>
+        <button data-round="1" type="button" class="round-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition bg-teal-700 text-white">第 1 回</button>
+        <button data-round="2" type="button" class="round-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200">第 2 回</button>
+        <button data-round="3" type="button" class="round-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200">第 3 回</button>
+        <button id="btn-random-round" type="button" class="ml-auto px-3.5 py-1.5 rounded-lg text-sm font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+          隨機重抽 25 題
+        </button>
+      </div>
+    </header>
+
+    <!-- Notice Banner (Speech Support / Status) -->
+    <div id="status-banner" class="hidden rounded-xl border px-4 py-3 text-sm"></div>
+
+    <!-- Main Player Card -->
+    <main class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 text-center">
+      <div class="flex items-center justify-between text-sm text-slate-500 mb-4">
+        <span id="round-label" class="font-semibold text-teal-800">第 1 回（對應 PDF 第 1 回）</span>
+        <span id="progress-text" class="tabular-nums font-medium">尚未開始（共 25 題）</span>
+      </div>
+
+      <!-- Big Display -->
+      <div class="my-6 py-8 px-4 rounded-2xl bg-slate-50 border border-slate-200">
+        <div id="question-title" class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+          準備開始
+        </div>
+        <div id="question-answer" class="mt-3 text-lg font-semibold text-teal-700 min-h-[28px]">
+          目前為投影隱藏模式（點擊右上角可顯示解答）
+        </div>
+
+        <!-- Countdown Ring / Bar -->
+        <div class="mt-6 max-w-md mx-auto">
+          <div class="flex items-baseline justify-center gap-2 mb-2">
+            <span id="phase-label" class="text-sm font-medium text-slate-500">待機中</span>
+            <span id="timer-display" class="text-4xl font-bold tabular-nums text-teal-700">25</span>
+            <span class="text-sm text-slate-500">秒</span>
+          </div>
+          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+            <div id="timer-bar" class="h-full bg-teal-600 transition-all duration-300" style="width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Controls -->
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button id="btn-prev" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition" disabled>
+          上一題
+        </button>
+        <button id="btn-play-pause" type="button" class="px-7 py-3 rounded-xl text-base font-bold bg-teal-700 text-white hover:bg-teal-800 shadow-sm transition">
+          開始聽寫測驗
+        </button>
+        <button id="btn-replay" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100 disabled:opacity-40 transition" disabled>
+          重念本題
+        </button>
+        <button id="btn-next" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition" disabled>
+          下一題
+        </button>
+        <button id="btn-stop" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 disabled:opacity-40 transition" disabled>
+          重置
+        </button>
+      </div>
+
+      <!-- Settings Row -->
+      <div class="mt-6 pt-5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
+        <div>
+          <label for="select-voice" class="block text-xs font-semibold text-slate-500 mb-1">中文語音引擎</label>
+          <select id="select-voice" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="">系統預設中文語音</option>
+          </select>
+        </div>
+        <div>
+          <label for="input-pause" class="block text-xs font-semibold text-slate-500 mb-1">
+            每題作答間隔：<span id="pause-val" class="text-teal-700 font-bold tabular-nums">25</span> 秒
+          </label>
+          <input id="input-pause" type="range" min="5" max="60" step="1" value="25" class="w-full accent-teal-700 mt-1.5">
+        </div>
+        <div>
+          <label for="input-rate" class="block text-xs font-semibold text-slate-500 mb-1">
+            朗讀語速：<span id="rate-val" class="text-teal-700 font-bold tabular-nums">0.90</span>x
+          </label>
+          <input id="input-rate" type="range" min="0.6" max="1.3" step="0.05" value="0.90" class="w-full accent-teal-700 mt-1.5">
+        </div>
+      </div>
+    </main>
+
+    <!-- 25 Questions Grid -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-bold text-slate-800">本回題目進度（點擊題號可跳題）</h2>
+        <span class="text-xs text-slate-500">每題念法：「第 X 題，[元素]，[元素]，[元素]。」</span>
+      </div>
+      <div id="question-grid" class="grid grid-cols-5 gap-2"></div>
+    </section>
+  </div>
+
+  <script>
+    const ELEMENTS_44 = [
+      { num: 1, sym: "H", zh: "氫" }, { num: 2, sym: "He", zh: "氦" },
+      { num: 3, sym: "Li", zh: "鋰" }, { num: 4, sym: "Be", zh: "鈹" },
+      { num: 5, sym: "B", zh: "硼" }, { num: 6, sym: "C", zh: "碳" },
+      { num: 7, sym: "N", zh: "氮" }, { num: 8, sym: "O", zh: "氧" },
+      { num: 9, sym: "F", zh: "氟" }, { num: 10, sym: "Ne", zh: "氖" },
+      { num: 11, sym: "Na", zh: "鈉" }, { num: 12, sym: "Mg", zh: "鎂" },
+      { num: 13, sym: "Al", zh: "鋁" }, { num: 14, sym: "Si", zh: "矽" },
+      { num: 15, sym: "P", zh: "磷" }, { num: 16, sym: "S", zh: "硫" },
+      { num: 17, sym: "Cl", zh: "氯" }, { num: 18, sym: "Ar", zh: "氬" },
+      { num: 19, sym: "K", zh: "鉀" }, { num: 20, sym: "Ca", zh: "鈣" },
+      { num: 22, sym: "Ti", zh: "鈦" }, { num: 23, sym: "V", zh: "釩" },
+      { num: 24, sym: "Cr", zh: "鉻" }, { num: 25, sym: "Mn", zh: "錳" },
+      { num: 26, sym: "Fe", zh: "鐵" }, { num: 27, sym: "Co", zh: "鈷" },
+      { num: 28, sym: "Ni", zh: "鎳" }, { num: 29, sym: "Cu", zh: "銅" },
+      { num: 30, sym: "Zn", zh: "鋅" }, { num: 31, sym: "Ga", zh: "鎵" },
+      { num: 32, sym: "Ge", zh: "鍺" }, { num: 33, sym: "As", zh: "砷" },
+      { num: 35, sym: "Br", zh: "溴" }, { num: 47, sym: "Ag", zh: "銀" },
+      { num: 48, sym: "Cd", zh: "鎘" }, { num: 50, sym: "Sn", zh: "錫" },
+      { num: 53, sym: "I", zh: "碘" }, { num: 55, sym: "Cs", zh: "銫" },
+      { num: 56, sym: "Ba", zh: "鋇" }, { num: 74, sym: "W", zh: "鎢" },
+      { num: 78, sym: "Pt", zh: "鉑" }, { num: 79, sym: "Au", zh: "金" },
+      { num: 80, sym: "Hg", zh: "汞" }, { num: 82, sym: "Pb", zh: "鉛" }
+    ];
+
+    const byZh = Object.fromEntries(ELEMENTS_44.map(e => [e.zh, e]));
+
+    const PRESET_ROUNDS = {
+      "1": ["鋰","銫","氯","鈣","鎘","氖","鈉","鉀","鈷","硫","氬","碳","汞","磷","氦","溴","錳","氮","鎵","碘","銅","鈦","鎢","硼","氫"].map(z => byZh[z]),
+      "2": ["鈹","鋅","銀","碘","鎘","氬","鍺","鋰","金","鉑","銫","硫","鈉","鋁","氟","鎳","硼","鎵","鉻","矽","氯","銅","磷","鈦","氧"].map(z => byZh[z]),
+      "3": ["鉀","溴","銀","氮","氬","鉑","氟","鈦","碳","砷","鈉","錫","硼","氫","銅","釩","鎳","鈣","鉻","氦","氖","氧","銫","金","磷"].map(z => byZh[z])
+    };
+
+    const state = {
+      roundKey: "1",
+      items: PRESET_ROUNDS["1"],
+      currentIndex: -1, // -1 means idle before Q1
+      status: "idle",   // idle | speaking | waiting | paused | finished
+      pauseSeconds: 25,
+      remainingSeconds: 25,
+      rate: 0.90,
+      showAnswers: false,
+      muted: false,
+      voices: [],
+      selectedVoiceURI: "",
+      timerId: null
+    };
+
+    const el = {
+      roundLabel: document.getElementById("round-label"),
+      progressText: document.getElementById("progress-text"),
+      questionTitle: document.getElementById("question-title"),
+      questionAnswer: document.getElementById("question-answer"),
+      phaseLabel: document.getElementById("phase-label"),
+      timerDisplay: document.getElementById("timer-display"),
+      timerBar: document.getElementById("timer-bar"),
+      btnPlayPause: document.getElementById("btn-play-pause"),
+      btnPrev: document.getElementById("btn-prev"),
+      btnNext: document.getElementById("btn-next"),
+      btnReplay: document.getElementById("btn-replay"),
+      btnStop: document.getElementById("btn-stop"),
+      btnToggleAnswer: document.getElementById("btn-toggle-answer"),
+      btnMute: document.getElementById("btn-mute"),
+      btnRandomRound: document.getElementById("btn-random-round"),
+      selectVoice: document.getElementById("select-voice"),
+      inputPause: document.getElementById("input-pause"),
+      pauseVal: document.getElementById("pause-val"),
+      inputRate: document.getElementById("input-rate"),
+      rateVal: document.getElementById("rate-val"),
+      questionGrid: document.getElementById("question-grid"),
+      statusBanner: document.getElementById("status-banner")
+    };
+
+    let audioCtx = null;
+    function playChime(freq = 880, duration = 0.14) {
+      if (state.muted) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function showBanner(msg, type = "info") {
+      el.statusBanner.textContent = msg;
+      el.statusBanner.className = "rounded-xl border px-4 py-3 text-sm " + (
+        type === "warn"
+          ? "bg-amber-50 border-amber-200 text-amber-900"
+          : "bg-teal-50 border-teal-200 text-teal-900"
+      );
+      el.statusBanner.classList.remove("hidden");
+    }
+
+    function loadVoices() {
+      if (!("speechSynthesis" in window)) {
+        showBanner("此瀏覽器不支援 Web Speech 語音朗讀功能，請改用 Chrome、Edge 或 Safari。", "warn");
+        return;
+      }
+      const all = window.speechSynthesis.getVoices();
+      const zhVoices = all.filter(v => v.lang && v.lang.toLowerCase().startsWith("zh"));
+      state.voices = zhVoices.length ? zhVoices : all;
+      el.selectVoice.innerHTML = "";
+      if (!state.voices.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "系統預設中文語音";
+        el.selectVoice.appendChild(opt);
+        return;
+      }
+      const twDefault = state.voices.find(v => v.lang.toLowerCase() === "zh-tw") || state.voices[0];
+      if (!state.selectedVoiceURI && twDefault) {
+        state.selectedVoiceURI = twDefault.voiceURI;
+      }
+      state.voices.forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        if (v.voiceURI === state.selectedVoiceURI) opt.selected = true;
+        el.selectVoice.appendChild(opt);
+      });
+    }
+
+    if ("speechSynthesis" in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    } else {
+      loadVoices();
+    }
+
+    function clearTimersAndSpeech() {
+      if (state.timerId !== null) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function speakText(text, onEnd) {
+      if (!("speechSynthesis" in window)) {
+        if (onEnd) onEnd();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "zh-TW";
+      utter.rate = state.rate;
+      const chosen = state.voices.find(v => v.voiceURI === state.selectedVoiceURI);
+      if (chosen) utter.voice = chosen;
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        if (onEnd) onEnd();
+      };
+      utter.onend = done;
+      utter.onerror = done;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function startCountdown() {
+      if (state.timerId !== null) clearInterval(state.timerId);
+      state.status = "waiting";
+      render();
+      state.timerId = setInterval(() => {
+        if (state.status !== "waiting") return;
+        state.remainingSeconds -= 1;
+        if (state.remainingSeconds === 5) {
+          playChime(660, 0.1);
+        }
+        if (state.remainingSeconds <= 0) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+          if (state.currentIndex < state.items.length - 1) {
+            goToQuestion(state.currentIndex + 1);
+          } else {
+            finishExam();
+          }
+          return;
+        }
+        renderTimerOnly();
+      }, 1000);
+    }
+
+    function goToQuestion(idx) {
+      clearTimersAndSpeech();
+      state.currentIndex = idx;
+      state.remainingSeconds = state.pauseSeconds;
+      state.status = "speaking";
+      render();
+      playChime(880, 0.12);
+      const item = state.items[idx];
+      const text = `第 ${idx + 1} 題，${item.zh}，${item.zh}，${item.zh}。`;
+      speakText(text, () => {
+        if (state.status === "speaking" && state.currentIndex === idx) {
+          startCountdown();
+        }
+      });
+    }
+
+    function finishExam() {
+      clearTimersAndSpeech();
+      state.status = "finished";
+      state.remainingSeconds = 0;
+      render();
+      playChime(1046, 0.25);
+      speakText("聽寫測驗結束，請檢查答案。");
+    }
+
+    function resetExam() {
+      clearTimersAndSpeech();
+      state.currentIndex = -1;
+      state.status = "idle";
+      state.remainingSeconds = state.pauseSeconds;
+      render();
+    }
+
+    function renderTimerOnly() {
+      el.timerDisplay.textContent = String(state.remainingSeconds);
+      const pct = state.pauseSeconds > 0 ? Math.max(0, (state.remainingSeconds / state.pauseSeconds) * 100) : 0;
+      el.timerBar.style.width = `${pct}%`;
+    }
+
+    function renderGrid() {
+      el.questionGrid.innerHTML = "";
+      state.items.forEach((item, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isCurrent = idx === state.currentIndex;
+        const isDone = state.currentIndex > idx || state.status === "finished";
+        let cls = "px-2 py-2.5 rounded-xl text-sm font-semibold border transition text-center ";
+        if (isCurrent) {
+          cls += "bg-teal-700 text-white border-teal-700 shadow-sm";
+        } else if (isDone) {
+          cls += "bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100";
+        } else {
+          cls += "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100";
+        }
+        btn.className = cls;
+        btn.textContent = state.showAnswers ? `${idx + 1}. ${item.zh} (${item.sym})` : `第 ${idx + 1} 題`;
+        btn.addEventListener("click", () => goToQuestion(idx));
+        el.questionGrid.appendChild(btn);
+      });
+    }
+
+    function render() {
+      const roundLabelText = state.roundKey === "random"
+        ? "自訂隨機回（從 44 元素重抽）"
+        : `第 ${state.roundKey} 回（對應 PDF 第 ${state.roundKey} 回）`;
+      el.roundLabel.textContent = roundLabelText;
+
+      if (state.status === "idle") {
+        el.progressText.textContent = "尚未開始（共 25 題）";
+        el.questionTitle.textContent = "準備開始";
+        el.questionAnswer.textContent = state.showAnswers
+          ? "點擊「開始聽寫測驗」或下方任一題號開始"
+          : "目前為投影隱藏模式（點擊右上角可顯示解答）";
+        el.phaseLabel.textContent = "待機中";
+        el.btnPlayPause.textContent = "開始聽寫測驗";
+      } else if (state.status === "finished") {
+        el.progressText.textContent = "已完成 25 / 25 題";
+        el.questionTitle.textContent = "測驗結束";
+        el.questionAnswer.textContent = state.showAnswers
+          ? "已於下方列出全部 25 題解答"
+          : "請學生檢查作答，可點擊右上角「顯示題目與解答」對答案";
+        el.phaseLabel.textContent = "已完成";
+        el.btnPlayPause.textContent = "重新開始";
+      } else {
+        const qNum = state.currentIndex + 1;
+        const item = state.items[state.currentIndex];
+        el.progressText.textContent = `進度：第 ${qNum} / 25 題`;
+        el.questionTitle.textContent = `第 ${qNum} 題`;
+        el.questionAnswer.textContent = state.showAnswers
+          ? `${item.zh}（${item.sym}｜原子序 ${item.num}）`
+          : "作答中（元素名稱已隱藏）";
+        if (state.status === "speaking") {
+          el.phaseLabel.textContent = "正在朗讀題目…";
+          el.btnPlayPause.textContent = "暫停";
+        } else if (state.status === "waiting") {
+          el.phaseLabel.textContent = "作答倒數中";
+          el.btnPlayPause.textContent = "暫停";
+        } else if (state.status === "paused") {
+          el.phaseLabel.textContent = "已暫停";
+          el.btnPlayPause.textContent = "繼續測驗";
+        }
+      }
+
+      const active = state.currentIndex >= 0 && state.status !== "finished";
+      el.btnPrev.disabled = state.currentIndex <= 0;
+      el.btnNext.disabled = state.currentIndex < 0 || state.currentIndex >= state.items.length - 1;
+      el.btnReplay.disabled = !active;
+      el.btnStop.disabled = state.status === "idle";
+
+      el.btnToggleAnswer.textContent = state.showAnswers ? "隱藏題目與解答" : "顯示題目與解答";
+      el.btnMute.textContent = state.muted ? "提示音：關" : "提示音：開";
+
+      document.querySelectorAll(".round-btn").forEach(btn => {
+        const isSelected = btn.dataset.round === state.roundKey;
+        btn.className = isSelected
+          ? "round-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition bg-teal-700 text-white"
+          : "round-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200";
+      });
+
+      renderTimerOnly();
+      renderGrid();
+    }
+
+    // Event Listeners
+    document.querySelectorAll(".round-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.roundKey = btn.dataset.round;
+        state.items = PRESET_ROUNDS[state.roundKey];
+        resetExam();
+      });
+    });
+
+    el.btnRandomRound.addEventListener("click", () => {
+      const pool = [...ELEMENTS_44];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      state.roundKey = "random";
+      state.items = pool.slice(0, 25);
+      resetExam();
+      showBanner("已從 44 個國中必會元素中重新隨機抽出 25 題。", "info");
+    });
+
+    el.btnPlayPause.addEventListener("click", () => {
+      if (state.status === "idle" || state.status === "finished") {
+        goToQuestion(0);
+      } else if (state.status === "speaking" || state.status === "waiting") {
+        clearTimersAndSpeech();
+        state.status = "paused";
+        render();
+      } else if (state.status === "paused") {
+        startCountdown();
+      }
+    });
+
+    el.btnPrev.addEventListener("click", () => {
+      if (state.currentIndex > 0) goToQuestion(state.currentIndex - 1);
+    });
+
+    el.btnNext.addEventListener("click", () => {
+      if (state.currentIndex < state.items.length - 1) goToQuestion(state.currentIndex + 1);
+    });
+
+    el.btnReplay.addEventListener("click", () => {
+      if (state.currentIndex >= 0) goToQuestion(state.currentIndex);
+    });
+
+    el.btnStop.addEventListener("click", resetExam);
+
+    el.btnToggleAnswer.addEventListener("click", () => {
+      state.showAnswers = !state.showAnswers;
+      render();
+    });
+
+    el.btnMute.addEventListener("click", () => {
+      state.muted = !state.muted;
+      render();
+    });
+
+    el.selectVoice.addEventListener("change", (e) => {
+      state.selectedVoiceURI = e.target.value;
+    });
+
+    el.inputPause.addEventListener("input", (e) => {
+      state.pauseSeconds = Number(e.target.value);
+      el.pauseVal.textContent = String(state.pauseSeconds);
+      if (state.status === "idle") {
+        state.remainingSeconds = state.pauseSeconds;
+        renderTimerOnly();
+      }
+    });
+
+    el.inputRate.addEventListener("input", (e) => {
+      state.rate = Number(e.target.value);
+      el.rateVal.textContent = state.rate.toFixed(2);
+    });
+
+    render();
+  </script>
+</body>
+</html>
